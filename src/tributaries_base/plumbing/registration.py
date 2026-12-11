@@ -47,6 +47,15 @@ class Registrar:
                     registry_pb2.UnregisterFactoryRequest(factory_id=factory_id), timeout=CALL_TIMEOUT_S
                 )
             except grpc.aio.AioRpcError as e:
+                # The registry is gone (UNAVAILABLE), or has already forgotten
+                # the factory (NOT_FOUND), for example because it exited before
+                # we did. Either way there's nothing to unregister from.
+                if e.code() == grpc.StatusCode.UNAVAILABLE:
+                    log.debug("Registry at %s is gone; not unregistering: %s", self.registry, e.details())
+                    break  # the rest would fail the same way
+                if e.code() == grpc.StatusCode.NOT_FOUND:
+                    log.debug("Registry has already forgotten %s", name)
+                    continue
                 log.warning("Couldn't unregister %s: %s", name, e.details())
         self.factory_ids.clear()
         await self._channel.close()

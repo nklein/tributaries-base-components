@@ -2,6 +2,7 @@
 CLAUDE.md's "Done means" list."""
 
 import asyncio
+import logging
 
 import grpc
 import pytest
@@ -41,6 +42,26 @@ async def test_registers_each_factory_and_unregisters_on_stop(registry):
     assert {endpoint for _, endpoint in registry.factories.values()} == {host.endpoint}
     await host.stop(grace=0)
     assert registry.factories == {}
+
+
+async def test_stopping_after_the_registry_is_gone_is_quiet(registry, caplog):
+    host = Host(
+        [counter_spec(), *log.factories({"single": [1, 2]})],
+        listen="127.0.0.1:0",
+        advertise_host="127.0.0.1",
+        registry=registry.endpoint,
+    )
+    await host.start()
+    assert host.registrar is not None
+    await asyncio.wait_for(host.registrar.wait_registered(), 2)
+
+    await registry.stop()  # as when the control plane exits first
+    caplog.set_level("DEBUG", logger="tributaries_base.plumbing.registration")
+    await host.stop(grace=0)
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert warnings == []
+    gone = [r.getMessage() for r in caplog.records if "is gone" in r.getMessage()]
+    assert len(gone) == 1  # it stops trying after the first
 
 
 async def test_registration_retries_until_the_registry_is_up(registry):
