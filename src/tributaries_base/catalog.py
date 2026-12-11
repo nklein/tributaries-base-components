@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from .adapters import distances, rect_clip, rename
+from .adapters import distances, inverse_square, rect_clip, rename
 from .plumbing import FactorySpec, KeyKind
 from .sinks import log
 from .sources import random_walk
@@ -16,6 +16,7 @@ ANY_TYPE: Mapping[KeyKind, Iterable[int]] = {
     "asymmetric": [1],
 }
 DISTANCE_DIMENSIONS = [2]
+PAIRS_OF_ONE: Mapping[KeyKind, Iterable[int]] = {"symmetric": [1], "asymmetric": [1]}
 
 
 def all_factories() -> list[FactorySpec]:
@@ -23,6 +24,7 @@ def all_factories() -> list[FactorySpec]:
         *random_walk.factories(),
         *rect_clip.factories(),
         *distances.factories(DISTANCE_DIMENSIONS),
+        *inverse_square.factories(PAIRS_OF_ONE),
         *rename.factories(ANY_TYPE),
         *log.factories(ANY_TYPE),
     ]

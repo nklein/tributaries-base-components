@@ -10,6 +10,7 @@ plane.
 | `random-walk` | source | | single/2 |
 | `rect-clip` | adapter | single/2 | single/2 |
 | `distances/single/2` | adapter | single/2 | symmetric/1 |
+| `inverse-square/<kind>/1` | adapter | symmetric/1 or asymmetric/1 | same as input |
 | `rename/<kind>/<dim>` | adapter | any | same as input |
 | `log/<kind>/<dim>` | sink | any | |
 
@@ -40,7 +41,7 @@ factory and exits every instance.
 src/tributaries_base/
   plumbing/     gRPC, protobuf, run states, subscriptions, configuration
   sources/      random_walk
-  adapters/     rect_clip, distances, rename
+  adapters/     rect_clip, distances, inverse_square, rename
   models/       (none yet)
   sinks/        log
   catalog.py    every factory, and which port types each variant covers
