@@ -11,12 +11,13 @@ def distances(config: str = "{}") -> Distances:
     return d
 
 
-def test_one_entry_per_unordered_pair():
+def test_one_entry_per_unordered_pair_including_self_pairs():
     frame = Snapshot(1, 0.0, {"b": (3.0, 4.0), "a": (0.0, 0.0), "c": (0.0, 1.0)})
     out = distances().transform(frame)
-    assert out.keys() == {("a", "b"), ("a", "c"), ("b", "c")}
+    assert out.keys() == {("a", "a"), ("a", "b"), ("a", "c"), ("b", "b"), ("b", "c"), ("c", "c")}
     assert out[("a", "b")] == pytest.approx((5.0,))
     assert out[("a", "c")] == pytest.approx((1.0,))
+    assert out[("b", "b")] == (0.0,)
 
 
 def test_squared():
@@ -24,9 +25,13 @@ def test_squared():
     assert out[("a", "b")] == pytest.approx((25.0,))
 
 
-@pytest.mark.parametrize("entries", [{}, {"only": (1.0, 1.0)}])
-def test_fewer_than_two_points_gives_an_empty_frame(entries):
-    assert distances().transform(Snapshot(1, 0.0, entries)) == {}
+def test_one_point_gives_its_self_pair():
+    # Not an empty frame, which would say nobody is there.
+    assert distances().transform(Snapshot(1, 0.0, {"only": (1.0, 1.0)})) == {("only", "only"): (0.0,)}
+
+
+def test_no_points_gives_an_empty_frame():
+    assert distances().transform(Snapshot(1, 0.0, {})) == {}
 
 
 def test_one_factory_per_dimension():

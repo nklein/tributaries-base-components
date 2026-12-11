@@ -209,8 +209,9 @@ class _InstanceServicer(instance_pb2_grpc.InstanceServiceServicer):
         instance = await self._live(request.instance_id, context, allow_exiting=True)
         return instance_pb2.GetStatusResponse(
             state=_RUN_STATES[instance.state],
-            upstreams=instance.upstreams,
+            upstreams=instance.upstream_statuses(),
             entry_count=instance.entry_count,
+            subscribers=instance.subscribers(),
         )
 
     async def GetConfiguration(self, request, context):  # type: ignore[override]
@@ -243,8 +244,11 @@ class _StreamServicer(stream_pb2_grpc.StreamServiceServicer):
         if instance.spec.output is None:
             await context.abort(grpc.StatusCode.FAILED_PRECONDITION, f"{instance.id} has no output")
             return
+        # Send the headers now, so the subscriber knows it's connected even
+        # while this instance is paused and sends no frames.
+        await context.send_initial_metadata(())
         frame: frame_pb2.Frame
-        async for frame in instance.frames():
+        async for frame in instance.frames(request.subscriber_instance_id, context.peer()):
             try:
                 await context.write(stream_pb2.SubscribeResponse(frame=frame))
             except Exception as e:  # the subscriber went away mid-send

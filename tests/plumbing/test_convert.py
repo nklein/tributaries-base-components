@@ -40,11 +40,15 @@ def test_symmetric_pairs_are_put_in_order():
     assert from_frame(frame, SYM1).entries == {("a", "z"): (5.0,)}
 
 
-def test_symmetric_rejects_both_orders_and_self_pairs():
+def test_symmetric_rejects_both_orders():
     with pytest.raises(FrameError, match="twice"):
         to_frame(1, 0.0, {("a", "b"): (1.0,), ("b", "a"): (1.0,)}, SYM1)
-    with pytest.raises(FrameError, match="itself"):
-        to_frame(1, 0.0, {("a", "a"): (1.0,)}, SYM1)
+
+
+def test_symmetric_allows_self_pairs():
+    frame = to_frame(1, 0.0, {("a", "a"): (0.0,), ("a", "b"): (1.0,)}, SYM1)
+    assert [(e.a.value, e.b.value) for e in frame.paired_entries.entries] == [("a", "a"), ("a", "b")]
+    assert from_frame(frame, SYM1).entries == {("a", "a"): (0.0,), ("a", "b"): (1.0,)}
 
 
 def test_asymmetric_keeps_both_directions():
@@ -81,7 +85,7 @@ def test_incoming_frame_is_validated():
     unordered.paired_entries.symmetric = True
     entry = unordered.paired_entries.entries.add(values=[1.0])
     entry.a.value, entry.b.value = "b", "a"
-    with pytest.raises(FrameError, match="a.value < b.value"):
+    with pytest.raises(FrameError, match="a.value <= b.value"):
         from_frame(unordered, SYM1)
 
 

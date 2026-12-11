@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, Generic, Literal, TypeVar
 
 import grpc
+from google.protobuf.timestamp_pb2 import Timestamp
 from tributaries.v1 import frame_pb2, instance_pb2, stream_pb2, stream_pb2_grpc
 
 from .config import parse_config
@@ -71,11 +72,23 @@ def _copy_upstream(upstream: instance_pb2.Upstream) -> instance_pb2.Upstream:
 class _Link:
     task: asyncio.Task[None] | None = None
     latest: Snapshot | None = None
+    connected: bool = False
+    last_frame_received: float | None = None
+    """time.time() when the latest frame arrived."""
 
 
 @dataclass(eq=False)  # compared by identity, so it can go in a set
 class _Subscriber:
+    instance_id: str = ""
+    peer: str = ""
+    since: float = field(default_factory=time.time)
     slot: Latest[Any] = field(default_factory=Latest)
+
+
+def _timestamp(seconds: float) -> Timestamp:
+    stamp = Timestamp()
+    stamp.FromNanoseconds(round(seconds * 1e9))
+    return stamp
 
 
 class Instance:
@@ -154,6 +167,29 @@ class Instance:
     def upstreams(self) -> list[instance_pb2.Upstream]:
         return list(self._upstreams)
 
+    def upstream_statuses(self) -> list[instance_pb2.UpstreamStatus]:
+        """Each upstream from the last Connect, in order, with how its subscription is doing."""
+        statuses = []
+        for key, upstream in zip(self._order, self._upstreams):
+            link = self._links.get(key, _Link())
+            status = instance_pb2.UpstreamStatus(
+                upstream=upstream,
+                state=instance_pb2.CONNECTION_STATE_CONNECTED
+                if link.connected
+                else instance_pb2.CONNECTION_STATE_CONNECTING,
+            )
+            if link.last_frame_received is not None:
+                status.last_frame_received.CopyFrom(_timestamp(link.last_frame_received))
+            statuses.append(status)
+        return statuses
+
+    def subscribers(self) -> list[instance_pb2.Subscriber]:
+        """Every open stream of this instance's output, oldest first."""
+        return [
+            instance_pb2.Subscriber(instance_id=s.instance_id, peer=s.peer, subscribed_at=_timestamp(s.since))
+            for s in sorted(self._subscribers, key=lambda s: s.since)
+        ]
+
     @property
     def entry_count(self) -> int:
         """Entries in the most recent output frame."""
@@ -172,9 +208,10 @@ class Instance:
 
     # ---- Output ------------------------------------------------------------
 
-    async def frames(self) -> AsyncIterator[frame_pb2.Frame]:
-        """This instance's output frames, for one subscriber, until it exits."""
-        subscriber = _Subscriber()
+    async def frames(self, subscriber_instance_id: str = "", peer: str = "") -> AsyncIterator[frame_pb2.Frame]:
+        """This instance's output frames, for one subscriber, until it exits.
+        The subscriber is listed in `subscribers()` meanwhile."""
+        subscriber = _Subscriber(instance_id=subscriber_instance_id, peer=peer)
         if self.state == "running" and self._last_frame is not None:
             subscriber.slot.put(self._last_frame)
         self._subscribers.add(subscriber)
@@ -243,30 +280,43 @@ class Instance:
             try:
                 async with grpc.aio.insecure_channel(endpoint) as channel:
                     stream = stream_pb2_grpc.StreamServiceStub(channel).Subscribe(
-                        stream_pb2.SubscribeRequest(instance_id=upstream_id)
+                        stream_pb2.SubscribeRequest(instance_id=upstream_id, subscriber_instance_id=self.id)
                     )
+                    # The headers arrive once the upstream accepts the stream,
+                    # which may be well before its first frame.
+                    await stream.initial_metadata()
+                    if not stream.done():  # a call that failed at once has no headers
+                        self._set_connected(key, True)
                     async for response in stream:
                         delay, reported = RETRY_FIRST_S, False
+                        link = self._links.get(key)
+                        if link is None:
+                            return
+                        link.connected = True
+                        link.last_frame_received = time.time()
                         try:
                             snapshot = from_frame(response.frame, self.spec.input)
                         except FrameError as e:
                             log.warning("%s: dropping bad frame from %s: %s", self.id, upstream_id, e)
                             continue
-                        link = self._links.get(key)
-                        if link is None:
-                            return
                         link.latest = snapshot
                         self._fresh = True
                         self._wake.set()
                 problem = "ended its stream"
             except grpc.aio.AioRpcError as e:
                 problem = f"failed: {e.code().name} {e.details()}"
+            self._set_connected(key, False)
             # Keep the last input; a failed upstream is not an empty frame.
             if not reported:
                 log.warning("%s: upstream %s at %s %s; retrying", self.id, upstream_id, endpoint, problem)
                 reported = True
             await asyncio.sleep(delay)
             delay = min(delay * 2, RETRY_MAX_S)
+
+    def _set_connected(self, key: UpstreamKey, connected: bool) -> None:
+        link = self._links.get(key)
+        if link is not None:
+            link.connected = connected
 
     # ---- Exit --------------------------------------------------------------
 

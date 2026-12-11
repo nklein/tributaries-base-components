@@ -95,9 +95,7 @@ def to_frame(seq: int, time: float, entries: Entries, port: Port) -> frame_pb2.F
                 raise FrameError(f"key {key!r} should be a pair of IDs for a {port} port")
             a, b = key
             if symmetric:
-                if a == b:
-                    raise FrameError(f"symmetric pair {key!r} pairs an ID with itself")
-                a, b = min(a, b), max(a, b)
+                a, b = min(a, b), max(a, b)  # (a, a), a self-pair, is allowed
             if (a, b) in pairs:
                 raise FrameError(f"pair {(a, b)!r} appears twice")
             pairs[(a, b)] = _check_values(key, values, port)

@@ -8,6 +8,9 @@ import pytest
 from support.fakes import SMALL_WINDOWS, Client, Counter, FakeRegistry, counter_spec, ids
 from tributaries.v1 import factory_pb2, instance_pb2
 
+CONNECTED = instance_pb2.CONNECTION_STATE_CONNECTED
+CONNECTING = instance_pb2.CONNECTION_STATE_CONNECTING
+
 from tributaries_base.adapters import rename
 from tributaries_base.plumbing import Host, Port
 from tributaries_base.sinks import log
@@ -239,7 +242,7 @@ async def test_connect_rewires_while_running(serve):
         pytest.fail("never switched to the right upstream")
 
     status = await client.status(renamer)
-    assert [u.instance_id for u in status.upstreams] == [right]
+    assert [u.upstream.instance_id for u in status.upstreams] == [right]
 
 
 async def test_connect_rejects_bad_upstreams(serve):
@@ -273,6 +276,65 @@ async def test_a_vanished_upstream_is_not_an_empty_frame(serve):
     # No more input, so no more output, and certainly no empty frame.
     assert await stream.nothing_within(0.3)
     assert (await client.status(renamer)).entry_count == 2  # the last frame, a and b
+
+
+# ---- Status -------------------------------------------------------------------
+
+
+async def wait_for_status(client: Client, instance_id: str, check, timeout: float = 2.0):
+    """Poll GetStatus until `check(status)` is true, and return that status."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while True:
+        status = await client.status(instance_id)
+        if check(status):
+            return status
+        if loop.time() > deadline:
+            pytest.fail(f"status never matched: {status}")
+        await asyncio.sleep(0.02)
+
+
+async def test_status_shows_whether_each_upstream_is_connected(serve):
+    host, client = await serve([counter_spec(), *rename.factories({"single": [1]})])
+    up = (await client.create("counter")).instance_id
+    renamer = (await client.create("rename/single/1")).instance_id
+    await client.connect(renamer, [(host.endpoint, up, SINGLE1)])
+
+    # Connected while the upstream is paused and sends nothing.
+    status = await wait_for_status(client, renamer, lambda s: s.upstreams[0].state == CONNECTED)
+    assert not status.upstreams[0].HasField("last_frame_received")
+
+    await client.start(up)
+    status = await wait_for_status(client, renamer, lambda s: s.upstreams[0].HasField("last_frame_received"))
+    assert status.upstreams[0].state == CONNECTED
+
+    await client.exit(up)
+    status = await wait_for_status(client, renamer, lambda s: s.upstreams[0].state == CONNECTING)
+    assert status.upstreams[0].upstream.instance_id == up
+    assert status.upstreams[0].HasField("last_frame_received")  # kept from before
+
+
+async def test_status_lists_subscribers_as_they_come_and_go(serve):
+    host, client = await serve([counter_spec(), *rename.factories({"single": [1]})])
+    up = (await client.create("counter")).instance_id
+    renamer = (await client.create("rename/single/1")).instance_id
+    assert list((await client.status(up)).subscribers) == []
+
+    await client.connect(renamer, [(host.endpoint, up, SINGLE1)])
+    status = await wait_for_status(client, up, lambda s: len(s.subscribers) == 1)
+    (subscriber,) = status.subscribers
+    assert subscriber.instance_id == renamer
+    assert subscriber.peer
+    assert subscriber.HasField("subscribed_at")
+
+    # A subscriber that isn't an instance gives no ID.
+    stream = client.subscribe(up)
+    status = await wait_for_status(client, up, lambda s: len(s.subscribers) == 2)
+    assert [s.instance_id for s in status.subscribers] == [renamer, ""]
+
+    stream.cancel()
+    await client.exit(renamer)
+    await wait_for_status(client, up, lambda s: len(s.subscribers) == 0)
 
 
 # ---- Exit ---------------------------------------------------------------------
