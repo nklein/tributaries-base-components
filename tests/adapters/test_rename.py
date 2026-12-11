@@ -33,10 +33,16 @@ def test_pairs_rename_both_ids():
     assert out == {("z", "b"): (1.0,), ("b", "z"): (2.0,)}
 
 
-def test_symmetric_pairs_are_reordered_and_self_pairs_dropped():
+def test_symmetric_pairs_are_reordered_and_collapsed_pairs_dropped():
     r = rename("symmetric", mapping={"a": "z", "c": "b"})
     out = r.transform(Snapshot(1, 0.0, {("a", "b"): (1.0,), ("b", "c"): (2.0,)}))
-    assert out == {("b", "z"): (1.0,)}
+    assert out == {("b", "z"): (1.0,)}  # (b, c) became (b, b): dropped
+
+
+def test_self_pairs_that_came_in_as_self_pairs_stay():
+    r = rename("symmetric", mapping={"a": "z"}, prefix="p-")
+    out = r.transform(Snapshot(1, 0.0, {("a", "a"): (0.0,), ("b", "b"): (0.0,), ("a", "b"): (1.0,)}))
+    assert out == {("p-z", "p-z"): (0.0,), ("p-b", "p-b"): (0.0,), ("p-b", "p-z"): (1.0,)}
 
 
 def test_one_factory_per_type_with_matching_ports():

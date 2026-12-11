@@ -39,7 +39,9 @@ SCHEMA: dict[str, Any] = {
 class Rename(Adapter):
     """Applies the mapping, then the prefix, to every ID. For pairs, both IDs
     are renamed. If two entries end up with the same key, the first in sorted
-    order is kept; a symmetric pair whose IDs become equal is dropped."""
+    order is kept. A symmetric pair of two IDs that renaming makes equal is
+    dropped, since it isn't really a self-pair; a self-pair that came in as
+    one stays."""
 
     def __init__(self, key_kind: KeyKind) -> None:
         super().__init__()
@@ -53,10 +55,10 @@ class Rename(Adapter):
             new_key = self._rename_key(key)
             if new_key is None:
                 continue
-            if self._symmetric and isinstance(new_key, tuple):
+            if self._symmetric and isinstance(new_key, tuple) and isinstance(key, tuple):
                 a, b = new_key
-                if a == b:
-                    continue
+                if a == b and key[0] != key[1]:
+                    continue  # two different IDs renamed to one
                 new_key = (min(a, b), max(a, b))
             if new_key in out:
                 collisions += 1
