@@ -21,7 +21,7 @@ SCHEMA: dict[str, Any] = {
         },
         "epsilon": {
             "type": "number",
-            "default": 0.000001,
+            "default": 0.01,
             "description": "Softening: epsilon² is added to the denominator, so a distance of 0 "
             "gives alpha / epsilon² rather than dividing by zero.",
         },

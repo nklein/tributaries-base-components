@@ -15,7 +15,7 @@ def inverse_square(**config) -> InverseSquare:
 
 
 def test_defaults():
-    assert parse_config(SCHEMA, "{}") == {"alpha": 1, "epsilon": 0.000001, "square": True}
+    assert parse_config(SCHEMA, "{}") == {"alpha": 1, "epsilon": 0.01, "square": True}
 
 
 def test_alpha_over_epsilon_squared_plus_d_squared():
@@ -31,7 +31,7 @@ def test_without_squaring_for_squared_distances():
 
 def test_a_self_pair_gives_alpha_over_epsilon_squared():
     out = inverse_square().transform(Snapshot(1, 0.0, {("a", "a"): (0.0,)}))
-    assert out[("a", "a")] == pytest.approx((1e12,))
+    assert out[("a", "a")] == pytest.approx((1e4,))
 
 
 def test_keys_pass_through_including_both_directions():
