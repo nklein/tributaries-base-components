@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 tributaries-base = "tributaries_base.__main__:main"
+tributaries-gui = "tributaries_base.gui.app:main"
 
 [build-system]
 requires = ["hatchling"]

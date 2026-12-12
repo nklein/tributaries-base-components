@@ -1,9 +1,10 @@
 # tributaries-base-components
 
 Basic [Tributaries](https://github.com/nklein/tributaries-proto) components, mostly for testing
-a control plane: a source, a few adapters, and a sink. They all run in one Python
-process that serves every factory on one port and registers each with the control
-plane.
+a control plane: a source, a few adapters, a model, and a sink. They all run in one
+Python process that serves every factory on one port and registers each with the
+control plane. Two more, with windows, run in a second process: see
+[Components with windows](#components-with-windows).
 
 | Factory | Kind | Input | Output |
 |---|---|---|---|
@@ -36,6 +37,43 @@ Every flag has an environment variable: `TRIBUTARIES_REGISTRY`, `TRIBUTARIES_LIS
 control plane isn't up yet, registration keeps retrying. Ctrl-C unregisters every
 factory and exits every instance.
 
+## Components with windows
+
+| Factory | Kind | Input | Output |
+|---|---|---|---|
+| `dots` | source | | single/2 |
+| `plot` | sink | single/2 | |
+
+```sh
+uv run tributaries-gui --registry localhost:5700
+```
+
+It takes the same flags as `tributaries-base`. Each instance opens its own window.
+
+- **`dots`**: click to add a dot, drag one to move it, and right-click or
+  Control-click one to delete it. It emits every dot's position, so it can stand in
+  for `random-walk`. Its settings are `rate_hz` and `radius_px`. Reset deletes every
+  dot.
+- **`plot`**: draws each ID's position as a dot in the ID's color. Its settings are
+  `radius_px`, `labels`, and `trail_s`, the seconds of each dot's recent path to draw
+  behind it.
+
+Both use the unit square, like `random-walk`. The origin is at the top left, with y
+going down, and the window's longer side spans 0 to 1. Pixel (px, py) is the point
+(px/s, py/s), where s = max(width, height). Resizing a window never changes a dot's
+coordinates, only where it's drawn. Changing the longer side moves every dot on
+screen in proportion. Changing only the shorter side moves nothing, but shows more or
+less of the square, so shrinking it can leave some dots off the edge.
+
+From the tributaries-ctrl REPL:
+
+```ts
+const [walk, plot] = await registry.createInstances(["random-walk", "plot"], 30)
+await plot.configure({ trail_s: 3 })
+await plot.connect(walk)
+await Promise.all([walk.start(), plot.start()])
+```
+
 ## Layout
 
 ```
@@ -45,6 +83,7 @@ src/tributaries_base/
   adapters/     rect_clip, distances, inverse_square, rename
   models/       kuramoto
   sinks/        log
+  gui/          dots and plot, and the tributaries-gui command line
   catalog.py    every factory, and which port types each variant covers
   __main__.py   the command line
 tests/          mirrors src/tributaries_base/

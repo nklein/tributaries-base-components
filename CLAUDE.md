@@ -30,6 +30,13 @@ src/tributaries_base/
     host.py       serves Factory/Instance/StreamService for a list of specs
     registration.py  RegisterFactory with retry; UnregisterFactory on stop
   sources/  adapters/  models/  sinks/    one module per component
+  gui/            components with windows, served by their own process
+    bridge.py     TkBridge (work for the Tk thread), Shared slots, the Tcl fix
+    view.py       unit-square <-> pixel mapping, colors, DotWindow
+    dots.py       the dots source: a window you draw dots in
+    plot.py       the plot sink
+    catalog.py    the GUI process's factories
+    app.py        tributaries-gui: Tk on the main thread, asyncio on another
   catalog.py      every factory, and which port types each variant covers
   __main__.py     the command line
 tests/            mirrors src/tributaries_base/
@@ -40,7 +47,7 @@ tests/            mirrors src/tributaries_base/
 
 ### Components never see gRPC or protobuf
 
-Modules in `sources/`, `adapters/`, `models/`, and `sinks/` import only from
+Modules in `sources/`, `adapters/`, `models/`, `sinks/`, and `gui/` import only from
 `..plumbing` (the package, not its modules), the standard library, and ordinary
 packages: never `grpc`, `google.protobuf`, `protovalidate`, or the generated
 `tributaries.v1`. Frames reach components as `Snapshot`s whose entries map a `Key`
@@ -61,7 +68,24 @@ checks this.
 
 Behavior methods run on the one asyncio event loop that serves every instance, so
 they need no locks but must be quick: a slow `step` delays everything in the
-process.
+process. `self.instance_id` is set before the first `configure`, and `close()` is
+called once when the instance exits, to free things such as a window.
+
+### Components with windows
+
+`tributaries-gui` is a separate process, because Tk must own the main thread
+(macOS insists) and `tributaries-base` runs asyncio there. In `gui/app.py`, Tk runs
+on the main thread and the plumbing's asyncio loop on a second one.
+
+- Behavior methods still run on the asyncio thread, and must never touch a widget.
+  They hand Tk work with `ui().call_soon(fn)`, which Tk runs within 10 ms.
+- Data crosses in `Shared` slots, one side overwriting and the other reading the
+  latest when it's ready, so neither thread ever waits on the other. `dots` publishes
+  positions from the window and `produce` reads them; `plot`'s `consume` stores each
+  frame and the window polls every 16 ms.
+- Windows have no close button: the control plane decides when an instance goes.
+- `tests/gui/` uses a real Tk root and synthetic mouse events. It's skipped where
+  Tk can't start.
 
 ### One factory per port type
 
@@ -83,6 +107,11 @@ possibility. `--only log` selects every variant of `log`.
   read in `asyncio.wait_for`. `tests/support/fakes.py`'s `Frames` keeps one read
   pending across timeouts instead.
 - **Don't mix iteration and `read()` on one grpc.aio stream**; gRPC refuses.
+- **uv's Python can't find Tcl inside a virtual environment.** `tk.Tk()` fails with
+  "Can't find a usable init.tcl". `bridge.fix_tcl_library()` points `TCL_LIBRARY`
+  and `TK_LIBRARY` at the copies under `sys.base_prefix`.
+- **Don't use double-click as a gesture in `dots`.** Clicking a dot and quickly
+  grabbing it again counts as a double-click.
 
 ### Choices made where the protocol leaves room
 
@@ -167,6 +196,14 @@ Use this language's idiomatic tools (threads, tasks, goroutines, async, actors, 
 - **No unbounded buffers anywhere.** If a buffer can grow, it is a bug.
 - Control RPCs (`Start`, `Pause`, `Reset`, `Connect`, `Configure`, `Exit`) must return promptly. Signal the compute loop; don't wait for it to finish a step.
 - Use gRPC's non-blocking or async APIs where the language has them. Where it doesn't, isolate blocking calls in their own threads so they can only stall themselves.
+
+## Drawing IDs
+
+A component that draws IDs, such as a visualizer, colors each one as every other
+component does, so that an ID looks the same in every window. In HSV, the hue is the
+CRC-32 (the zlib and PNG one) of the ID's UTF-8 bytes, mod 360, in degrees; the
+saturation is 0.65; and the value is 0.95. Test that `d1` gives `#f28f55`, `w1`
+gives `#89f255`, and `w2` gives `#55d8f2`. See "Colors" in the protocol's README.
 
 ## Errors
 

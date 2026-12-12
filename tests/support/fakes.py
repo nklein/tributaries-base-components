@@ -65,9 +65,13 @@ class Counter(Source):
     def __init__(self) -> None:
         super().__init__()
         self.ticks = 0
+        self.closed = 0
 
     def reset(self) -> None:
         self.ticks = 0
+
+    def close(self) -> None:
+        self.closed += 1
 
     def produce(self, now: float):
         self.ticks += 1

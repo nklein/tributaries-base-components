@@ -16,9 +16,11 @@ from .catalog import all_factories, select
 from .plumbing import Host
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def parse_args(
+    argv: list[str] | None = None, prog: str = "tributaries-base", description: str = __doc__.split("\n")[0]
+) -> argparse.Namespace:
     env = os.environ.get
-    parser = argparse.ArgumentParser(prog="tributaries-base", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog=prog, description=description)
     parser.add_argument(
         "--registry",
         default=env("TRIBUTARIES_REGISTRY", "localhost:5700"),

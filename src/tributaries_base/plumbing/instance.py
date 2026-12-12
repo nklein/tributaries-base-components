@@ -97,6 +97,7 @@ class Instance:
         self.spec = spec
         self.state: RunState = "paused"
         self.behavior = spec.behavior()
+        self.behavior.instance_id = instance_id
         self.config = parse_config(spec.config_schema, "{}")
         self.behavior.configure(self.config)
 
@@ -329,4 +330,8 @@ class Instance:
             subscriber.slot.put(_CLOSED)
         await asyncio.gather(*tasks, return_exceptions=True)
         self._links.clear()
+        try:
+            self.behavior.close()
+        except Exception:
+            log.exception("%s: close failed", self.id)
         self._on_gone(self)

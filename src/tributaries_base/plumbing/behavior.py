@@ -25,6 +25,8 @@ class Behavior(ABC):
 
     def __init__(self) -> None:
         self.config: dict[str, Any] = {}
+        self.instance_id = ""
+        """The instance's ID, set by the plumbing before `configure` is first called."""
 
     def configure(self, config: dict[str, Any]) -> None:
         """Take a new configuration, already checked against the schema and
@@ -35,6 +37,10 @@ class Behavior(ABC):
 
     def reset(self) -> None:
         """Clear internal state, such as positions or phases."""
+
+    def close(self) -> None:
+        """The instance is exiting: free anything outside Python's reach, such
+        as a window. Called once, after the Exit response has gone out."""
 
     def period(self) -> float:
         """Seconds between steps, for clocked behaviors. Reads `rate_hz` from
