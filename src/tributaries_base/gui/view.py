@@ -34,7 +34,10 @@ def to_unit(px: float, py: float, width: int, height: int) -> tuple[float, float
 
 
 def color_for(entity_id: str) -> str:
-    """A bright color for an ID, the same in every run and every window."""
+    """An ID's color, the same in every Tributaries component that draws IDs
+    (see "Colors" in tributaries-proto's README): in HSV, the hue is the CRC-32
+    of the ID's UTF-8 bytes, mod 360 degrees, with saturation 0.65 and value
+    0.95. "d1" is hue 22°, #f28f55."""
     hue = (zlib.crc32(entity_id.encode()) % 360) / 360
     r, g, b = colorsys.hsv_to_rgb(hue, 0.65, 0.95)
     return f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"

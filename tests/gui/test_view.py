@@ -1,3 +1,5 @@
+import pytest
+
 from tributaries_base.gui.view import color_for, to_pixels, to_unit
 
 
@@ -19,3 +21,10 @@ def test_each_id_keeps_its_color():
     assert color_for("w1") == color_for("w1")
     assert color_for("w1") != color_for("w2")
     assert color_for("w1").startswith("#") and len(color_for("w1")) == 7
+
+
+# The same IDs and colors as ColorTests.swift in tributaries-metronome-av, and
+# the README example in tributaries-proto: change all of them together.
+@pytest.mark.parametrize(("entity_id", "color"), [("d1", "#f28f55"), ("w1", "#89f255"), ("w2", "#55d8f2")])
+def test_colors_match_the_other_components(entity_id, color):
+    assert color_for(entity_id) == color
