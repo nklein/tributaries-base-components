@@ -374,3 +374,23 @@ async def test_exit_ends_streams_and_forgets_the_instance(serve):
     await asyncio.sleep(0.05)
     assert await code_of(client.status(iid)) == grpc.StatusCode.NOT_FOUND
     assert await code_of(client.start(iid)) == grpc.StatusCode.NOT_FOUND
+
+
+async def test_exit_closes_the_behavior_once(serve):
+    host, client = await serve([counter_spec()])
+    iid = (await client.create("counter")).instance_id
+    behavior = host.instances[iid].behavior
+    assert isinstance(behavior, Counter)
+
+    await client.exit(iid)
+    await asyncio.sleep(0.05)
+    assert behavior.closed == 1
+
+
+async def test_stopping_the_host_closes_every_behavior(serve):
+    host, client = await serve([counter_spec()])
+    ids_made = [(await client.create("counter")).instance_id for _ in range(2)]
+    behaviors = [host.instances[i].behavior for i in ids_made]
+
+    await host.stop(grace=0)
+    assert [b.closed for b in behaviors] == [1, 1]  # type: ignore[attr-defined]

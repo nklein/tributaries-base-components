@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 PACKAGE = Path(__file__).parent.parent / "src" / "tributaries_base"
-COMPONENT_DIRS = ["sources", "adapters", "models", "sinks"]
+COMPONENT_DIRS = ["sources", "adapters", "models", "sinks", "gui"]
 FORBIDDEN = ("grpc", "google.protobuf", "protovalidate", "tributaries.")
 
 
