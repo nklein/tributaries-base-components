@@ -39,10 +39,13 @@ NAME = "ess-ode"
 TRAITS = 5
 """Traits that enter the payoff matrix: T1–T5. The input's sixth value is cohesion."""
 
+# The same matrix as tributaries-ess's creatures use. There, wins and losses
+# much bigger than these starve a creature within moments of meeting what
+# beats it, and the cycle breaks up and dies out.
 DEFAULT_PAYOFF = [
-    [-0.05, 3.2, -2.9, -0.2, -0.2],
-    [-2.9, -0.05, 3.2, -0.2, -0.2],
-    [3.2, -2.9, -0.05, -0.2, -0.2],
+    [-0.1, 1.0, -0.4, -0.2, -0.2],
+    [-0.4, -0.1, 1.0, -0.2, -0.2],
+    [1.0, -0.4, -0.1, -0.2, -0.2],
     [-0.2, -0.2, -0.2, 0.15, 0.05],
     [-0.2, -0.2, -0.2, 0.60, -0.40],
 ]
