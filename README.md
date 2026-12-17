@@ -15,6 +15,8 @@ control plane. Two more, with windows, run in a second process: see
 | `inverse-square/<kind>/1` | adapter | symmetric/1 or asymmetric/1 | same as input |
 | `kuramoto/<kind>/1` | model | symmetric/1 or asymmetric/1 weights | single/2: (θ, dθ/dt) |
 | `ess-ode` | model | single/6 trait weights | single/1: population |
+| `linear-transform/<kind>/<dim>` | adapter | any kind, dimension 1–3 | same as input |
+| `box-remap/<kind>/<dim>` | adapter | any kind, dimension 1–3 | same as input |
 | `rename/<kind>/<dim>` | adapter | any | same as input |
 | `log/<kind>/<dim>` | sink | any | |
 
@@ -91,7 +93,8 @@ await Promise.all([walk.start(), plot.start()])
 src/tributaries_base/
   plumbing/     gRPC, protobuf, run states, subscriptions, configuration
   sources/      random_walk
-  adapters/     rect_clip, distances, inverse_square, rename, proximity_weights
+  adapters/     rect_clip, distances, inverse_square, rename, proximity_weights,
+                linear_transform, box_remap
   models/       kuramoto, ess_ode
   sinks/        log
   gui/          dots, plot, timeseries, and pie, and the tributaries-gui command line
