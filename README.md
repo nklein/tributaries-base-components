@@ -11,15 +11,17 @@ control plane. Two more, with windows, run in a second process: see
 | `random-walk` | source | | single/2 |
 | `rect-clip` | adapter | single/2 | single/2 |
 | `distances/single/2` | adapter | single/2 | symmetric/1 |
+| `proximity-weights/<n>` | adapter | single/2 | single/n, for n = 2…8 |
 | `inverse-square/<kind>/1` | adapter | symmetric/1 or asymmetric/1 | same as input |
 | `kuramoto/<kind>/1` | model | symmetric/1 or asymmetric/1 weights | single/2: (θ, dθ/dt) |
+| `ess-ode` | model | single/6 trait weights | single/1: population |
 | `rename/<kind>/<dim>` | adapter | any | same as input |
 | `log/<kind>/<dim>` | sink | any | |
 
 Components that work on any port type are registered once per type, as
 `name/kind/dimension`. Which types are covered is set in
-`src/tributaries_base/catalog.py`; by default single/1, single/2, symmetric/1, and
-asymmetric/1.
+`src/tributaries_base/catalog.py`; by default single/1, single/2, single/6, symmetric/1,
+and asymmetric/1.
 
 ## Running
 
@@ -43,6 +45,8 @@ factory and exits every instance.
 |---|---|---|---|
 | `dots` | source | | single/2 |
 | `plot` | sink | single/2 | |
+| `timeseries/single/1` | sink | single/1 | |
+| `pie/single/1` | sink | single/1 | |
 
 ```sh
 uv run tributaries-gui --registry localhost:5700
@@ -57,6 +61,13 @@ It takes the same flags as `tributaries-base`. Each instance opens its own windo
 - **`plot`**: draws each ID's position as a dot in the ID's color. Its settings are
   `radius_px`, `labels`, and `trail_s`, the seconds of each dot's recent path to draw
   behind it.
+- **`timeseries/single/1`**: graphs each ID's number over the last `window_s` seconds,
+  as a line in the ID's color. The y axis fits the data unless `y_min` or `y_max` is
+  set. An ID that leaves the frame ends its line, and a new line starts if it comes
+  back. Its other settings are `line_px` and `labels`. Reset clears the graph.
+- **`pie/single/1`**: shows each ID's latest number as a slice in the ID's color, in ID
+  order. Negative values count as 0. Its settings are `smooth_s` (how quickly slices
+  ease to new sizes), `labels`, and `total`.
 
 Both use the unit square, like `random-walk`. The origin is at the top left, with y
 going down, and the window's longer side spans 0 to 1. Pixel (px, py) is the point
@@ -80,10 +91,10 @@ await Promise.all([walk.start(), plot.start()])
 src/tributaries_base/
   plumbing/     gRPC, protobuf, run states, subscriptions, configuration
   sources/      random_walk
-  adapters/     rect_clip, distances, inverse_square, rename
-  models/       kuramoto
+  adapters/     rect_clip, distances, inverse_square, rename, proximity_weights
+  models/       kuramoto, ess_ode
   sinks/        log
-  gui/          dots and plot, and the tributaries-gui command line
+  gui/          dots, plot, timeseries, and pie, and the tributaries-gui command line
   catalog.py    every factory, and which port types each variant covers
   __main__.py   the command line
 tests/          mirrors src/tributaries_base/

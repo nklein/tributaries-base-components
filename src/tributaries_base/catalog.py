@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from .adapters import distances, inverse_square, rect_clip, rename
-from .models import kuramoto
+from .adapters import distances, inverse_square, proximity_weights, rect_clip, rename
+from .models import ess_ode, kuramoto
 from .plumbing import FactorySpec, KeyKind
 from .sinks import log
 from .sources import random_walk
 
 # Port types for components that work on any type. Add to these as needed.
 ANY_TYPE: Mapping[KeyKind, Iterable[int]] = {
-    "single": [1, 2],
+    "single": [1, 2, 6],
     "symmetric": [1],
     "asymmetric": [1],
 }
 DISTANCE_DIMENSIONS = [2]
+PROXIMITY_COUNTS = range(2, 9)
 PAIRS_OF_ONE: Mapping[KeyKind, Iterable[int]] = {"symmetric": [1], "asymmetric": [1]}
 
 
@@ -25,8 +26,10 @@ def all_factories() -> list[FactorySpec]:
         *random_walk.factories(),
         *rect_clip.factories(),
         *distances.factories(DISTANCE_DIMENSIONS),
+        *proximity_weights.factories(PROXIMITY_COUNTS),
         *inverse_square.factories(PAIRS_OF_ONE),
         *kuramoto.factories(PAIRS_OF_ONE),
+        *ess_ode.factories(),
         *rename.factories(ANY_TYPE),
         *log.factories(ANY_TYPE),
     ]

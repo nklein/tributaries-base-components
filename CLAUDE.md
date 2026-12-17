@@ -35,6 +35,8 @@ src/tributaries_base/
     view.py       unit-square <-> pixel mapping, colors, DotWindow
     dots.py       the dots source: a window you draw dots in
     plot.py       the plot sink
+    timeseries.py the timeseries sink: one line per ID over a sliding window
+    pie.py        the pie sink: one slice per ID
     catalog.py    the GUI process's factories
     app.py        tributaries-gui: Tk on the main thread, asyncio on another
   catalog.py      every factory, and which port types each variant covers
