@@ -37,7 +37,7 @@ src/tributaries_base/
     plot.py       the plot sink
     timeseries.py the timeseries sink: one line per ID over a sliding window
     pie.py        the pie sink: one slice per ID
-    catalog.py    the GUI process's factories
+    catalog.py    the GUI process's factories, each also with a python/ prefix
     app.py        tributaries-gui: Tk on the main thread, asyncio on another
   catalog.py      every factory, and which port types each variant covers
   __main__.py     the command line

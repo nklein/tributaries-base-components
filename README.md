@@ -44,12 +44,18 @@ factory and exits every instance.
 
 ## Components with windows
 
-| Factory | Kind | Input | Output |
-|---|---|---|---|
-| `dots` | source | | single/2 |
-| `plot` | sink | single/2 | |
-| `timeseries/single/1` | sink | single/1 | |
-| `pie/single/1` | sink | single/1 | |
+| Factory | Also as | Kind | Input | Output |
+|---|---|---|---|---|
+| `dots` | `python/dots` | source | | single/2 |
+| `plot` | `python/plot` | sink | single/2 | |
+| `timeseries/single/1` | `python/timeseries/single/1` | sink | single/1 | |
+| `pie/single/1` | `python/pie/single/1` | sink | single/1 | |
+
+Each is registered under both names. Other implementations, such as the Swift ones in
+[tributaries-swift-base](https://github.com/nklein/tributaries-swift-base), register the
+plain names too, with their own prefix. So ask the control plane for `dots` to get
+any `dots`, or for `python/dots` to get this one. `--only python` serves just the
+`python/` names.
 
 ```sh
 uv run tributaries-gui --registry localhost:5700
