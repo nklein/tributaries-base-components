@@ -17,6 +17,7 @@ control plane. Two more, with windows, run in a second process: see
 | `ess-ode` | model | single/6 trait weights | single/1: population |
 | `linear-transform/<kind>/<dim>` | adapter | any kind, dimension 1–3 | same as input |
 | `box-remap/<kind>/<dim>` | adapter | any kind, dimension 1–3 | same as input |
+| `one-euro/<kind>/<dim>` | adapter | any kind, dimension 1–3 | same as input, smoothed |
 | `rename/<kind>/<dim>` | adapter | any | same as input |
 | `log/<kind>/<dim>` | sink | any | |
 
@@ -94,7 +95,7 @@ src/tributaries_base/
   plumbing/     gRPC, protobuf, run states, subscriptions, configuration
   sources/      random_walk
   adapters/     rect_clip, distances, inverse_square, rename, proximity_weights,
-                linear_transform, box_remap
+                linear_transform, box_remap, one_euro
   models/       kuramoto, ess_ode
   sinks/        log
   gui/          dots, plot, timeseries, and pie, and the tributaries-gui command line
