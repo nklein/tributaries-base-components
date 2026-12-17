@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from .adapters import distances, inverse_square, proximity_weights, rect_clip, rename
+from .adapters import (
+    box_remap,
+    distances,
+    inverse_square,
+    linear_transform,
+    one_euro,
+    proximity_weights,
+    rect_clip,
+    rename,
+)
 from .models import ess_ode, kuramoto
 from .plumbing import FactorySpec, KeyKind
 from .sinks import log
@@ -19,6 +28,13 @@ ANY_TYPE: Mapping[KeyKind, Iterable[int]] = {
 DISTANCE_DIMENSIONS = [2]
 PROXIMITY_COUNTS = range(2, 9)
 PAIRS_OF_ONE: Mapping[KeyKind, Iterable[int]] = {"symmetric": [1], "asymmetric": [1]}
+# Port types for linear-transform, box-remap, and one-euro: points in 1, 2, or 3 dimensions,
+# and values on pairs.
+SPATIAL_TYPES: Mapping[KeyKind, Iterable[int]] = {
+    "single": [1, 2, 3],
+    "symmetric": [1, 2, 3],
+    "asymmetric": [1, 2, 3],
+}
 
 
 def all_factories() -> list[FactorySpec]:
@@ -30,6 +46,9 @@ def all_factories() -> list[FactorySpec]:
         *inverse_square.factories(PAIRS_OF_ONE),
         *kuramoto.factories(PAIRS_OF_ONE),
         *ess_ode.factories(),
+        *linear_transform.factories(SPATIAL_TYPES),
+        *box_remap.factories(SPATIAL_TYPES),
+        *one_euro.factories(SPATIAL_TYPES),
         *rename.factories(ANY_TYPE),
         *log.factories(ANY_TYPE),
     ]
