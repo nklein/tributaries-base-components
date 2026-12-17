@@ -69,7 +69,8 @@ It takes the same flags as `tributaries-base`. Each instance opens its own windo
   dot.
 - **`plot`**: draws each ID's position as a dot in the ID's color. Its settings are
   `radius_px`, `labels`, and `trail_s`, the seconds of each dot's recent path to draw
-  behind it.
+  behind it (3 by default; 0 for none). A trail fades as it goes back, to a tenth of
+  its dot's brightness at `trail_s` ago.
 - **`timeseries/single/1`**: graphs each ID's number over the last `window_s` seconds,
   as a line in the ID's color. The y axis fits the data unless `y_min` or `y_max` is
   set. An ID that leaves the frame ends its line, and a new line starts if it comes
