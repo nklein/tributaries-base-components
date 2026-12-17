@@ -32,8 +32,9 @@ SCHEMA: dict[str, Any] = {
             "type": "number",
             "minimum": 0,
             "maximum": 60,
-            "default": 0,
-            "description": "Seconds of each dot's recent path to draw behind it. 0 for none.",
+            "default": 3,
+            "description": "Seconds of each dot's recent path to draw behind it, fading as it "
+            "goes back. 0 for none.",
         },
         "labels": {
             "type": "boolean",
@@ -47,6 +48,24 @@ REFRESH_MS = 16
 """How often the window checks for a new frame."""
 
 Positions = dict[str, tuple[float, float]]
+
+TRAIL_END_BRIGHTNESS = 0.1
+"""How bright a trail is at its oldest end, `trail_s` ago, relative to its dot."""
+
+
+def trail_brightness(age_s: float, trail_s: float) -> float:
+    """How bright a trail is `age_s` back: 1 at the dot, fading linearly to
+    TRAIL_END_BRIGHTNESS at `trail_s` ago."""
+    if trail_s <= 0:
+        return 1.0
+    return 1.0 - (1.0 - TRAIL_END_BRIGHTNESS) * min(max(age_s / trail_s, 0.0), 1.0)
+
+
+def dimmed(color: str, brightness: float) -> str:
+    """`color`, a "#rrggbb", blended toward the black background. Tk has no
+    transparency, so this stands in for it."""
+    channels = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(c * brightness):02x}" for c in channels)
 
 
 class Trails:
@@ -69,6 +88,10 @@ class Trails:
     def path(self, entity_id: str) -> list[tuple[float, float]]:
         return [(x, y) for _, x, y in self._points.get(entity_id, ())]
 
+    def timed_path(self, entity_id: str) -> list[tuple[float, float, float]]:
+        """The path with each point's time: (t, x, y), oldest first."""
+        return list(self._points.get(entity_id, ()))
+
     def clear(self) -> None:
         self._points.clear()
 
@@ -81,7 +104,7 @@ class PlotWindow(DotWindow):
         self._seen = -1
         self._positions: Positions | None = None
         self.trails = Trails()
-        self.trail_s = 0.0
+        self.trail_s = 3.0
         super().__init__(title)
         self.apply(config)
         self.top.after(REFRESH_MS, self._refresh)
@@ -116,11 +139,14 @@ class PlotWindow(DotWindow):
             self.draw_hint("waiting for frames")
             return
         if self.trail_s > 0:
+            now = time.monotonic()
             for entity_id in self._positions:
-                path = self.trails.path(entity_id)
-                if len(path) > 1:
-                    flat = [c for point in path for c in self.pixels(*point)]
-                    self.canvas.create_line(*flat, fill=color_for(entity_id), width=2)
+                color = color_for(entity_id)
+                path = self.trails.timed_path(entity_id)
+                # One line per step, each as bright as its middle's age.
+                for (t0, x0, y0), (t1, x1, y1) in zip(path, path[1:]):
+                    fill = dimmed(color, trail_brightness(now - (t0 + t1) / 2, self.trail_s))
+                    self.canvas.create_line(*self.pixels(x0, y0), *self.pixels(x1, y1), fill=fill, width=2)
         for entity_id, (x, y) in sorted(self._positions.items()):
             self.draw_dot(entity_id, x, y)
 

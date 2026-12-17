@@ -1,4 +1,6 @@
-from tributaries_base.gui.plot import Plot, Trails, factories
+import pytest
+
+from tributaries_base.gui.plot import SCHEMA, Plot, Trails, dimmed, factories, trail_brightness
 from tributaries_base.plumbing import Snapshot
 
 
@@ -19,6 +21,20 @@ def test_pruning_keeps_the_latest_point():
     trails.add(0.0, {"a": (0.1, 0.1)})
     trails.prune(now=100.0, keep_s=0.0)
     assert trails.path("a") == [(0.1, 0.1)]
+
+
+def test_trails_fade_to_a_tenth_at_trail_s():
+    assert trail_brightness(0, 3) == 1
+    assert trail_brightness(1.5, 3) == pytest.approx(0.55)
+    assert trail_brightness(3, 3) == pytest.approx(0.1)
+    assert trail_brightness(10, 3) == pytest.approx(0.1)  # a point not pruned yet
+    assert dimmed("#f28f55", 1) == "#f28f55"
+    assert dimmed("#f28f55", 0.5) == "#79482a"
+    assert dimmed("#f28f55", 0) == "#000000"
+
+
+def test_trails_are_three_seconds_by_default():
+    assert SCHEMA["properties"]["trail_s"]["default"] == 3
 
 
 def test_the_factory_takes_positions():

@@ -44,12 +44,18 @@ factory and exits every instance.
 
 ## Components with windows
 
-| Factory | Kind | Input | Output |
-|---|---|---|---|
-| `dots` | source | | single/2 |
-| `plot` | sink | single/2 | |
-| `timeseries/single/1` | sink | single/1 | |
-| `pie/single/1` | sink | single/1 | |
+| Factory | Also as | Kind | Input | Output |
+|---|---|---|---|---|
+| `dots` | `python/dots` | source | | single/2 |
+| `plot` | `python/plot` | sink | single/2 | |
+| `timeseries/single/1` | `python/timeseries/single/1` | sink | single/1 | |
+| `pie/single/1` | `python/pie/single/1` | sink | single/1 | |
+
+Each is registered under both names. Other implementations, such as the Swift ones in
+[tributaries-swift-base](https://github.com/nklein/tributaries-swift-base), register the
+plain names too, with their own prefix. So ask the control plane for `dots` to get
+any `dots`, or for `python/dots` to get this one. `--only python` serves just the
+`python/` names.
 
 ```sh
 uv run tributaries-gui --registry localhost:5700
@@ -63,7 +69,8 @@ It takes the same flags as `tributaries-base`. Each instance opens its own windo
   dot.
 - **`plot`**: draws each ID's position as a dot in the ID's color. Its settings are
   `radius_px`, `labels`, and `trail_s`, the seconds of each dot's recent path to draw
-  behind it.
+  behind it (3 by default; 0 for none). A trail fades as it goes back, to a tenth of
+  its dot's brightness at `trail_s` ago.
 - **`timeseries/single/1`**: graphs each ID's number over the last `window_s` seconds,
   as a line in the ID's color. The y axis fits the data unless `y_min` or `y_max` is
   set. An ID that leaves the frame ends its line, and a new line starts if it comes
