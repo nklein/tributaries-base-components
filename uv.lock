@@ -380,7 +380,7 @@ wheels = [
 
 [[package]]
 name = "nklein-tributaries-proto-grpc-python"
-version = "1.86.0.1.20261211223134+5cd4ed1fd65f"
+version = "1.86.0.1.dev0+90a2b50325b2"
 source = { registry = "https://buf.build/gen/python" }
 dependencies = [
     { name = "bufbuild-protovalidate-grpc-python" },
@@ -388,12 +388,12 @@ dependencies = [
     { name = "nklein-tributaries-proto-protocolbuffers-python" },
 ]
 wheels = [
-    { url = "https://buf.build/gen/python/nklein-tributaries-proto-grpc-python/nklein_tributaries_proto_grpc_python-1.86.0.1.20261211223134+5cd4ed1fd65f-py3-none-any.whl", upload-time = "2026-12-11T22:31:34Z" },
+    { url = "https://buf.build/gen/python/nklein-tributaries-proto-grpc-python/nklein_tributaries_proto_grpc_python-1.86.0.1.dev+90a2b50325b2-py3-none-any.whl", upload-time = "2026-12-17T22:17:45Z" },
 ]
 
 [[package]]
 name = "nklein-tributaries-proto-protocolbuffers-pyi"
-version = "36.2.0.1.20261211223134+5cd4ed1fd65f"
+version = "36.2.0.1.dev0+90a2b50325b2"
 source = { registry = "https://buf.build/gen/python" }
 dependencies = [
     { name = "bufbuild-protovalidate-protocolbuffers-pyi" },
@@ -401,12 +401,12 @@ dependencies = [
     { name = "types-protobuf" },
 ]
 wheels = [
-    { url = "https://buf.build/gen/python/nklein-tributaries-proto-protocolbuffers-pyi/nklein_tributaries_proto_protocolbuffers_pyi-36.2.0.1.20261211223134+5cd4ed1fd65f-py3-none-any.whl", upload-time = "2026-12-11T22:31:34Z" },
+    { url = "https://buf.build/gen/python/nklein-tributaries-proto-protocolbuffers-pyi/nklein_tributaries_proto_protocolbuffers_pyi-36.2.0.1.dev+90a2b50325b2-py3-none-any.whl", upload-time = "2026-12-17T22:17:45Z" },
 ]
 
 [[package]]
 name = "nklein-tributaries-proto-protocolbuffers-python"
-version = "36.2.0.1.20261211223134+5cd4ed1fd65f"
+version = "36.2.0.1.dev0+90a2b50325b2"
 source = { registry = "https://buf.build/gen/python" }
 dependencies = [
     { name = "bufbuild-protovalidate-protocolbuffers-python" },
@@ -414,7 +414,7 @@ dependencies = [
     { name = "protobuf" },
 ]
 wheels = [
-    { url = "https://buf.build/gen/python/nklein-tributaries-proto-protocolbuffers-python/nklein_tributaries_proto_protocolbuffers_python-36.2.0.1.20261211223134+5cd4ed1fd65f-py3-none-any.whl", upload-time = "2026-12-11T22:31:34Z" },
+    { url = "https://buf.build/gen/python/nklein-tributaries-proto-protocolbuffers-python/nklein_tributaries_proto_protocolbuffers_python-36.2.0.1.dev+90a2b50325b2-py3-none-any.whl", upload-time = "2026-12-17T22:17:45Z" },
 ]
 
 [[package]]
@@ -760,9 +760,9 @@ dev = [
 requires-dist = [
     { name = "grpcio", specifier = ">=1.86.0" },
     { name = "jsonschema", specifier = ">=4.23" },
-    { name = "nklein-tributaries-proto-grpc-python" },
-    { name = "nklein-tributaries-proto-protocolbuffers-pyi" },
-    { name = "nklein-tributaries-proto-protocolbuffers-python" },
+    { name = "nklein-tributaries-proto-grpc-python", specifier = "==1.86.0.1.dev0+90a2b50325b2" },
+    { name = "nklein-tributaries-proto-protocolbuffers-pyi", specifier = "==36.2.0.1.dev0+90a2b50325b2" },
+    { name = "nklein-tributaries-proto-protocolbuffers-python", specifier = "==36.2.0.1.dev0+90a2b50325b2" },
     { name = "protovalidate", specifier = ">=2.2.0" },
 ]
 
