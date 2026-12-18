@@ -112,6 +112,10 @@ possibility. `--only log` selects every variant of `log`.
 - **uv's Python can't find Tcl inside a virtual environment.** `tk.Tk()` fails with
   "Can't find a usable init.tcl". `bridge.fix_tcl_library()` points `TCL_LIBRARY`
   and `TK_LIBRARY` at the copies under `sys.base_prefix`.
+- **gRPC's default DNS resolver can't look up `.local` names.** c-ares doesn't do
+  mDNS, so with `--advertise-host my-mac.local` instances in this process couldn't
+  subscribe to each other, while other devices reached them fine.
+  `tributaries_base/__init__.py` sets `GRPC_DNS_RESOLVER=native` unless it's set.
 - **Don't use double-click as a gesture in `dots`.** Clicking a dot and quickly
   grabbing it again counts as a double-click.
 
